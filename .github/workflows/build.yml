@@ -61,3 +61,25 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: ctest --test-dir build --output-on-failure
+
+      - name: Deploy (Windows, Qt 6)
+        if: runner.os == 'Windows' && matrix.qt == '6'
+        shell: pwsh
+        run: |
+          cmake --install build --prefix dist/Avionix
+          # Qt6PrintSupport is not checked: nothing calls QCustomPlot::savePdf (its only QPrinter use),
+          # so the release link drops the import and windeployqt skips the DLL. Calling it later
+          # brings the import back and windeployqt deploys it automatically.
+          foreach ($f in 'Avionix.exe', 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'Qt6SerialPort.dll',
+                         'platforms/qwindows.dll', 'imageformats/qjpeg.dll') {
+            if (-not (Test-Path "dist/Avionix/$f")) { throw "missing $f in deployed tree" }
+          }
+          Compress-Archive -Path dist/Avionix -DestinationPath Avionix-windows-x64-qt${{ matrix.qt_version }}.zip
+
+      - name: Upload Windows artifact
+        if: runner.os == 'Windows' && matrix.qt == '6'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Avionix-windows-x64-qt${{ matrix.qt_version }}
+          path: Avionix-windows-x64-qt${{ matrix.qt_version }}.zip
+          if-no-files-found: error

@@ -73,7 +73,9 @@ QPixmap StackedWidgetFadeInDecorator::grabWidget(QWidget* _widgetForGrab)
 	const QSize size = parentWidget()->size();
 	_widgetForGrab->resize(size);
 	resize(size);
-	QPixmap widgetPixmap(size);
+	const qreal dpr = _widgetForGrab->devicePixelRatioF();
+	QPixmap widgetPixmap(size * dpr);
+	widgetPixmap.setDevicePixelRatio(dpr);
     _widgetForGrab->render(&widgetPixmap, QPoint(), QRegion(QRect(QPoint(), size)));
 	return widgetPixmap;
 }

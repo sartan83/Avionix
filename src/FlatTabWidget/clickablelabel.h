@@ -28,7 +28,7 @@ class ClickableLabel : public QLabel {
     Q_PROPERTY(QColor color WRITE setColor READ color)
 public:
     explicit ClickableLabel(QWidget* parent = Q_NULLPTR);
-    ~ClickableLabel();
+    ~ClickableLabel() override;
     /*!
         \brief Set text color
     */
@@ -46,7 +46,7 @@ signals:
     void clicked();
 
 protected:
-    void mousePressEvent(QMouseEvent* event);
+    void mousePressEvent(QMouseEvent* event) override;
 
 private:
     QColor mColor;
