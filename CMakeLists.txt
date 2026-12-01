@@ -58,6 +58,7 @@ set(AVIONIX_APP_SOURCES
     ${SRC}/sensorerrordelegate.cpp ${SRC}/sensorerrordelegate.h
     ${SRC}/sensorerrortable.cpp ${SRC}/sensorerrortable.h ${SRC}/sensorerrortable.ui
     ${SRC}/settingsdialog.cpp ${SRC}/settingsdialog.h ${SRC}/settingsdialog.ui
+    ${SRC}/thememanager.cpp ${SRC}/thememanager.h
     ${SRC}/resources.qrc
 )
 
