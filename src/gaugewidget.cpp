@@ -1,5 +1,7 @@
 #include "gaugewidget.h"
 
+#include <utility>
+
 ///////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////
@@ -106,9 +108,8 @@ void QcGaugeWidget::paintEvent(QPaintEvent */*paintEvt*/)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
 
-    foreach (QcItem * item, mItems) {
+    for (QcItem *item : std::as_const(mItems))
         item->draw(&painter);
-    }
 }
 ///////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////
@@ -370,7 +371,8 @@ void QcLabelItem::draw(QPainter *painter)
     resetRect();
     QRectF tmpRect = adjustRect(position());
     float r = getRadius(rect());
-    QFont font("Meiryo UI", r/10.0, QFont::Bold);
+    QFont font("Meiryo UI", -1, QFont::Bold);
+    font.setPointSizeF(qMax(qreal(1), qreal(0.1*r)));
     painter->setFont(font);
     painter->setPen(QPen(mColor));
 
@@ -745,8 +747,8 @@ void QcValuesItem::draw(QPainter*painter)
 {
     QRectF  tmpRect = resetRect();
     float r = getRadius(adjustRect(99));
-    QFont font("Meiryo UI",0, QFont::Bold);
-    font.setPointSizeF(0.08*r);
+    QFont font("Meiryo UI", -1, QFont::Bold);
+    font.setPointSizeF(qMax(qreal(1), qreal(0.08*r)));
 
     painter->setFont(font);
     painter->setPen(mColor);
@@ -959,8 +961,8 @@ void QcAttitudeMeter::drawPitchSteps(QPainter *painter, const QRectF &tmpRect)
             continue;
 
         // draw value
-        QFont font("Meiryo UI",0, QFont::Bold);
-        font.setPointSizeF(0.08*r);
+        QFont font("Meiryo UI", -1, QFont::Bold);
+        font.setPointSizeF(qMax(qreal(1), qreal(0.08*r)));
         painter->setFont(font);
         QString strVal = QString::number(abs(i));
         QFontMetrics fMetrics = painter->fontMetrics();
