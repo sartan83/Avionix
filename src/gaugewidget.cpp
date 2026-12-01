@@ -285,8 +285,8 @@ QcBackgroundItem::QcBackgroundItem(QObject *parent) :
     mPen = Qt::NoPen;
     setPosition(88);
 
-    addColor(0.4,Qt::darkGray);
-    addColor(0.8,Qt::black);
+    addColor(0.4f,Qt::darkGray);
+    addColor(0.8f,Qt::black);
 
 }
 
@@ -341,8 +341,8 @@ void QcGlassItem::draw(QPainter *painter)
 
     QColor clr1 = Qt::gray ;
     QColor clr2 = Qt::white;
-    clr1.setAlphaF(0.2);
-    clr2.setAlphaF(0.4);
+    clr1.setAlphaF(0.2f);
+    clr2.setAlphaF(0.4f);
 
     QLinearGradient linearGrad1(tmpRect1.topLeft(), tmpRect1.bottomRight());
     linearGrad1.setColorAt(0.1, clr1);
