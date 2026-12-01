@@ -3,6 +3,7 @@
 
 #include <QWidget>
 #include <QPainter>
+#include <QPainterPath>
 #include <QObject>
 #include <QRectF>
 #include <QtMath>
@@ -35,7 +36,7 @@ class QCGAUGE_DECL QcGaugeWidget : public QWidget
 {
     Q_OBJECT
 public:
-    explicit QcGaugeWidget(QWidget *parent = 0);
+    explicit QcGaugeWidget(QWidget *parent = nullptr);
 
     QcBackgroundItem* addBackground(float position);
     QcDegreesItem* addDegrees(float position);
@@ -54,7 +55,7 @@ public:
     QList <QcItem*> mItems;
 
 private:
-    void paintEvent(QPaintEvent *);
+    void paintEvent(QPaintEvent *) override;
 };
 
 ///////////////////////////////////////////////////////////////////////////////////////////
@@ -65,7 +66,7 @@ class QCGAUGE_DECL QcItem : public QObject
 {
     Q_OBJECT
 public:
-    explicit QcItem(QObject *parent = 0);
+    explicit QcItem(QObject *parent = nullptr);
     virtual void draw(QPainter *) = 0;
     virtual int type();
 
@@ -96,7 +97,7 @@ class QCGAUGE_DECL QcScaleItem : public QcItem
 {
     Q_OBJECT
 public:
-    explicit QcScaleItem(QObject *parent = 0);
+    explicit QcScaleItem(QObject *parent = nullptr);
 
     void setValueRange(float minValue,float maxValue);
     void setDgereeRange(float minDegree,float maxDegree);
@@ -123,7 +124,7 @@ class QCGAUGE_DECL QcBackgroundItem : public QcItem
 {
     Q_OBJECT
 public:
-    explicit QcBackgroundItem(QObject *parent = 0);
+    explicit QcBackgroundItem(QObject *parent = nullptr);
     void draw(QPainter*);
     void addColor(float position, const QColor& color);
     void clearrColors();
@@ -142,7 +143,7 @@ class QcGlassItem : public QcItem
 {
     Q_OBJECT
 public:
-    explicit QcGlassItem(QObject *parent = 0);
+    explicit QcGlassItem(QObject *parent = nullptr);
     void draw(QPainter*);
 };
 
@@ -156,7 +157,7 @@ class QCGAUGE_DECL QcLabelItem : public QcItem
 {
     Q_OBJECT
 public:
-    explicit QcLabelItem(QObject *parent = 0);
+    explicit QcLabelItem(QObject *parent = nullptr);
     virtual void draw(QPainter *);
     void setAngle(float);
     float angle();
@@ -179,7 +180,7 @@ class QCGAUGE_DECL QcArcItem : public QcScaleItem
 {
     Q_OBJECT
 public:
-    explicit QcArcItem(QObject *parent = 0);
+    explicit QcArcItem(QObject *parent = nullptr);
     void draw(QPainter*);
     void setColor(const QColor& color);
 
@@ -212,7 +213,7 @@ class QCGAUGE_DECL QcDegreesItem : public QcScaleItem
 {
     Q_OBJECT
 public:
-    explicit QcDegreesItem(QObject *parent = 0);
+    explicit QcDegreesItem(QObject *parent = nullptr);
     void draw(QPainter *painter);
     void setStep(float step);
     void setColor(const QColor& color);
@@ -230,7 +231,7 @@ class QCGAUGE_DECL QcNeedleItem : public QcScaleItem
 {
     Q_OBJECT
 public:
-    explicit QcNeedleItem(QObject *parent = 0);
+    explicit QcNeedleItem(QObject *parent = nullptr);
     void draw(QPainter*);
     void setCurrentValue(float value);
     float currentValue();
@@ -267,7 +268,7 @@ class QCGAUGE_DECL QcValuesItem : public QcScaleItem
 {
     Q_OBJECT
 public:
-    explicit QcValuesItem(QObject *parent = 0);
+    explicit QcValuesItem(QObject *parent = nullptr);
     void draw(QPainter*);
     void setStep(float step);
     void setColor(const QColor& color);
@@ -283,7 +284,7 @@ class QCGAUGE_DECL QcAttitudeMeter : public QcItem
 {
     Q_OBJECT
 public:
-    explicit QcAttitudeMeter(QObject *parent = 0);
+    explicit QcAttitudeMeter(QObject *parent = nullptr);
 
     void draw(QPainter *);
     void setCurrentPitch(float pitch);

@@ -1,0 +1,55 @@
+/* Avionix theme: Light. Gauges and plots are painted in code and keep
+ * their dark faces; this theme only covers the widget chrome. */
+@title: Light;
+
+@window: #f3f4f6;
+@base: #ffffff;
+@text: #24292f;
+@text-bright: #000000;
+@disabled: #8c959f;
+@accent: #03875c;
+@selection: #b7e4cf;
+@button: #ffffff;
+@button-default: #e9edf1;
+@button-text: #1f2328;
+@button-border: #b5bcc5;
+@hover: #6f8f00;
+@pressed: #9b27b0;
+@frame: #b5bcc5;
+@pane-border: #c9ced6;
+@header: #e4e7eb;
+@tab-widget-text: #24292f;
+@lcd: #03875c;
+@progress-text: #1f2328;
+@status: #006d6d;
+@check-hover-border: #8c959f;
+@slider-handle-start: #ffffff;
+@slider-handle-end: #d0d5db;
+@slider-handle-border: #8c959f;
+@slider-track: #dde1e6;
+
+@palette-Window: #f3f4f6;
+@palette-WindowText: #24292f;
+@palette-Base: #ffffff;
+@palette-AlternateBase: #f0f2f4;
+@palette-Text: #24292f;
+@palette-PlaceholderText: #8c959f;
+@palette-Button: #ffffff;
+@palette-ButtonText: #1f2328;
+@palette-BrightText: #ffffff;
+@palette-Light: #ffffff;
+@palette-Midlight: #e4e7eb;
+@palette-Mid: #b5bcc5;
+@palette-Dark: #8c959f;
+@palette-Shadow: #57606a;
+@palette-Highlight: #03875c;
+@palette-HighlightedText: #ffffff;
+@palette-ToolTipBase: #ffffff;
+@palette-ToolTipText: #24292f;
+@palette-Link: #0969da;
+
+QToolTip {
+        color: #24292f;
+        background-color: #ffffff;
+        border: 1px solid #b5bcc5;
+}

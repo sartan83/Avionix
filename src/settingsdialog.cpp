@@ -1,24 +1,46 @@
 #include "settingsdialog.h"
 #include "ui_settingsdialog.h"
 
+#include "core/appsettings.h"
+
 #include <QIntValidator>
 #include <QLineEdit>
 #include <QSerialPortInfo>
 
 static const char blankString[] = QT_TRANSLATE_NOOP("SettingsDialog", "N/A");
 
+namespace {
+void selectData(QComboBox *box, int value)
+{
+    const int idx = box->findData(value);
+    if (idx != -1)
+        box->setCurrentIndex(idx);
+}
+} // namespace
+
 SettingsDialog::SettingsDialog(QWidget *parent) :
+    SettingsDialog(nullptr, parent)
+{
+}
+
+SettingsDialog::SettingsDialog(AppSettings *appSettings, QWidget *parent) :
     QDialog(parent),
     m_ui(new Ui::SettingsDialog),
+    m_appSettings(appSettings ? appSettings : new AppSettings(this)),
     m_intValidator(new QIntValidator(0, 4000000, this))
+{
+    init();
+}
+
+void SettingsDialog::init()
 {
     m_ui->setupUi(this);
     setWindowFlag(Qt::WindowStaysOnTopHint);
     setWindowIcon(QIcon(":/img/img/flight-icon.jfif"));
 
-    m_ui->notification->setDown(0);
-
     m_ui->baudRateBox->setInsertPolicy(QComboBox::NoInsert);
+    m_ui->publisherPortBox->setRange(1, 65535);
+    m_ui->themeBox->addItems(availableThemes());
 
     connect(m_ui->applyButton, &QPushButton::clicked,
             this, &SettingsDialog::apply);
@@ -28,11 +50,11 @@ SettingsDialog::SettingsDialog(QWidget *parent) :
             this, &SettingsDialog::checkCustomBaudRatePolicy);
     connect(m_ui->serialPortInfoListBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &SettingsDialog::checkCustomDevicePathPolicy);
+    connect(m_ui->publisherEnabledBox, &QCheckBox::toggled,
+            m_ui->publisherPortBox, &QWidget::setEnabled);
 
     fillPortsParameters();
-    fillPortsInfo();
-
-    updateSettings();
+    reload();
 }
 
 SettingsDialog::~SettingsDialog()
@@ -42,7 +64,63 @@ SettingsDialog::~SettingsDialog()
 
 SettingsDialog::Settings SettingsDialog::settings() const
 {
-    return m_currentSettings;
+    const AppSettings::SerialConfig c = m_appSettings->serialConfig();
+    Settings s;
+    s.name = c.portName;
+    s.baudRate = c.baudRate;
+    s.dataBits = c.dataBits;
+    s.parity = c.parity;
+    s.stopBits = c.stopBits;
+    s.flowControl = c.flowControl;
+    s.notification = m_appSettings->notificationsEnabled();
+    return s;
+}
+
+AppSettings *SettingsDialog::appSettings() const
+{
+    return m_appSettings;
+}
+
+QStringList SettingsDialog::availableThemes()
+{
+    return {QStringLiteral("dark"), QStringLiteral("light")};
+}
+
+void SettingsDialog::reload()
+{
+    fillPortsInfo();
+
+    const AppSettings::SerialConfig c = m_appSettings->serialConfig();
+    selectPort(c.portName);
+
+    const int baudIdx = m_ui->baudRateBox->findData(c.baudRate);
+    if (baudIdx != -1) {
+        m_ui->baudRateBox->setCurrentIndex(baudIdx);
+    } else {
+        m_ui->baudRateBox->setCurrentIndex(m_ui->baudRateBox->count() - 1);
+        m_ui->baudRateBox->setEditText(QString::number(c.baudRate));
+    }
+    selectData(m_ui->dataBitsBox, c.dataBits);
+    selectData(m_ui->parityBox, c.parity);
+    selectData(m_ui->stopBitsBox, c.stopBits);
+    selectData(m_ui->flowControlBox, c.flowControl);
+
+    m_ui->notification->setChecked(m_appSettings->notificationsEnabled());
+
+    const QString theme = m_appSettings->theme();
+    if (m_ui->themeBox->findText(theme) == -1)
+        m_ui->themeBox->addItem(theme);
+    m_ui->themeBox->setCurrentText(theme);
+
+    m_ui->publisherEnabledBox->setChecked(m_appSettings->publisherEnabled());
+    m_ui->publisherPortBox->setValue(m_appSettings->publisherPort());
+    m_ui->publisherPortBox->setEnabled(m_ui->publisherEnabledBox->isChecked());
+}
+
+void SettingsDialog::showEvent(QShowEvent *event)
+{
+    reload();
+    QDialog::showEvent(event);
 }
 
 void SettingsDialog::showPortInfo(int idx)
@@ -61,7 +139,7 @@ void SettingsDialog::showPortInfo(int idx)
 
 void SettingsDialog::apply()
 {
-    updateSettings();
+    saveSettings();
     hide();
 }
 
@@ -96,7 +174,6 @@ void SettingsDialog::fillPortsParameters()
     m_ui->dataBitsBox->addItem(QStringLiteral("6"), QSerialPort::Data6);
     m_ui->dataBitsBox->addItem(QStringLiteral("7"), QSerialPort::Data7);
     m_ui->dataBitsBox->addItem(QStringLiteral("8"), QSerialPort::Data8);
-    m_ui->dataBitsBox->setCurrentIndex(3);
 
     m_ui->parityBox->addItem(tr("None"), QSerialPort::NoParity);
     m_ui->parityBox->addItem(tr("Even"), QSerialPort::EvenParity);
@@ -141,30 +218,43 @@ void SettingsDialog::fillPortsInfo()
     m_ui->serialPortInfoListBox->addItem(tr("Custom"));
 }
 
-void SettingsDialog::updateSettings()
+// A saved port that is not currently connected stays selectable as its own entry.
+void SettingsDialog::selectPort(const QString &name)
 {
-    m_currentSettings.name = m_ui->serialPortInfoListBox->currentText();
-
-    if (m_ui->baudRateBox->currentIndex() == 4) {
-        m_currentSettings.baudRate = m_ui->baudRateBox->currentText().toInt();
-    } else {
-        m_currentSettings.baudRate = static_cast<QSerialPort::BaudRate>(
-                    m_ui->baudRateBox->itemData(m_ui->baudRateBox->currentIndex()).toInt());
+    QComboBox *box = m_ui->serialPortInfoListBox;
+    if (name.isEmpty()) {
+        box->setCurrentIndex(0);
+        return;
     }
+    int idx = box->findText(name);
+    if (idx == -1) {
+        idx = box->count() - 1;
+        box->insertItem(idx, name, QStringList{name, tr("Not connected (saved port)")});
+    }
+    box->setCurrentIndex(idx);
+}
 
-    m_currentSettings.dataBits = static_cast<QSerialPort::DataBits>(
-                m_ui->dataBitsBox->itemData(m_ui->dataBitsBox->currentIndex()).toInt());
+void SettingsDialog::saveSettings()
+{
+    AppSettings::SerialConfig c;
+    c.portName = m_ui->serialPortInfoListBox->currentText().trimmed();
 
-    m_currentSettings.parity = static_cast<QSerialPort::Parity>(
-                m_ui->parityBox->itemData(m_ui->parityBox->currentIndex()).toInt());
+    const int baudIdx = m_ui->baudRateBox->currentIndex();
+    const QVariant baudData = m_ui->baudRateBox->itemData(baudIdx);
+    bool ok = baudData.isValid();
+    const qint32 baud = ok ? baudData.toInt() : m_ui->baudRateBox->currentText().toInt(&ok);
+    if (ok && baud > 0)
+        c.baudRate = baud;
 
-    m_currentSettings.stopBits = static_cast<QSerialPort::StopBits>(
-                m_ui->stopBitsBox->itemData(m_ui->stopBitsBox->currentIndex()).toInt());
+    c.dataBits = static_cast<QSerialPort::DataBits>(m_ui->dataBitsBox->currentData().toInt());
+    c.parity = static_cast<QSerialPort::Parity>(m_ui->parityBox->currentData().toInt());
+    c.stopBits = static_cast<QSerialPort::StopBits>(m_ui->stopBitsBox->currentData().toInt());
+    c.flowControl = static_cast<QSerialPort::FlowControl>(m_ui->flowControlBox->currentData().toInt());
 
-
-    m_currentSettings.flowControl = static_cast<QSerialPort::FlowControl>(
-                m_ui->flowControlBox->itemData(m_ui->flowControlBox->currentIndex()).toInt());
-
-    m_currentSettings.notification = m_ui->notification->isChecked();
-
+    m_appSettings->setSerialConfig(c);
+    m_appSettings->setNotificationsEnabled(m_ui->notification->isChecked());
+    m_appSettings->setTheme(m_ui->themeBox->currentText());
+    m_appSettings->setPublisherEnabled(m_ui->publisherEnabledBox->isChecked());
+    m_appSettings->setPublisherPort(m_ui->publisherPortBox->value());
+    m_appSettings->sync();
 }

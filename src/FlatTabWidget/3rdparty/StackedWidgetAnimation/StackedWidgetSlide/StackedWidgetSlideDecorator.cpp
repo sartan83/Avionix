@@ -42,7 +42,9 @@ void StackedWidgetSlideDecorator::grabWidget()
 	const QSize size = parentWidget()->size();
 	m_widgetForGrab->resize(size);
 	resize(size);
-	m_foreground = QPixmap(size);
+	const qreal dpr = m_widgetForGrab->devicePixelRatioF();
+	m_foreground = QPixmap(size * dpr);
+	m_foreground.setDevicePixelRatio(dpr);
 	m_widgetForGrab->render(&m_foreground, QPoint(), QRegion(QRect(QPoint(), size)));
 }
 

@@ -1,0 +1,40 @@
+/* Avionix theme: Dark (default, the original MaterialDark look). */
+@title: Dark;
+
+@window: #1e1d23;
+@base: #1e1d23;
+@text: #a9b7c6;
+@text-bright: #FFFFFF;
+@disabled: #808086;
+@accent: #04b97f;
+@selection: #007b50;
+@button: #100E19;
+@button-default: #151a1e;
+@button-text: #d3dae3;
+@button-border: #050a0e;
+@hover: #C0DB50;
+@pressed: #d33af1;
+@frame: rgb(58, 58, 58);
+@pane-border: rgb(77,77,77);
+@header: #2b2a30;
+@tab-widget-text: rgb(0,0,0);
+@lcd: #37e6b4;
+@progress-text: rgb(240, 240, 240);
+@status: #027f7f;
+@check-hover-border: rgb(87, 97, 106);
+@slider-handle-start: #b4b4b4;
+@slider-handle-end: #8f8f8f;
+@slider-handle-border: #5c5c5c;
+@slider-track: white;
+
+@palette-Window: #1e1d23;
+@palette-WindowText: #a9b7c6;
+@palette-Base: #1e1d23;
+@palette-Text: #a9b7c6;
+@palette-Button: #100E19;
+@palette-ButtonText: #d3dae3;
+@palette-AlternateBase: #C0DB50;
+@palette-Highlight: #04b97f;
+@palette-HighlightedText: white;
+@palette-ToolTipBase: #323232;
+@palette-ToolTipText: #a9b7c6;

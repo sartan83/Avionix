@@ -86,11 +86,30 @@ Click To Watch Full Video on Youtube :
    ```bash
    git clone https://github.com/mhrn83/Avionix.git
 
-2. **Run programs**:
+2. **Build** (CMake >= 3.16, a C++17 compiler, Qt >= 6.2 with SerialPort; WebSockets optional):
 
-   run the program in Qt 5.13 or upper versions. Also you need to run Sensory.exe
-   
-3.  **Make virtual serial ports**:
+   ```bash
+   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+   cmake --build build
+   ctest --test-dir build --output-on-failure   # unit tests (QtTest)
+   ```
+
+   On Windows, `cmake --install build --prefix dist/Avionix` produces a self-contained folder (windeployqt).
+   CI also uploads it as the `Avionix-windows-x64-qt6.5.3` artifact.
+
+3. **Run**:
+
+   ```bash
+   build/Avionix                                              # serial port, configured in Settings
+   build/Avionix --replay tests/data/engine_run.avcap --loop  # no hardware: replay a recorded capture
+   ```
+
+   Other options: `--speed <factor>`, `--theme dark|light|high-contrast`, `--settings <file.ini>`.
+   Settings, theme, window layout and last paths persist with QSettings. *Remote → Publish over WebSocket*
+   streams live samples to `ws://127.0.0.1:8765` (see `docs/remote-monitoring.md`, `tools/ws_monitor.html`).
+   You can also run Sensory.exe against a virtual serial port pair:
+
+4.  **Make virtual serial ports**:
    There are lots of free software to carry this out. For example I use [**Virtual Serial Port Tools**](https://freevirtualserialports.com/) to make a pair of serial port connections.
-4. **Test the software**:
+5. **Test the software**:
    Make arbitrary changes with Sensory app and see the results in main app.

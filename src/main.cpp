@@ -1,50 +1,56 @@
 #include "mainwindow.h"
+
 #include <QApplication>
-#include <QStyleFactory>
+#include <QCommandLineParser>
+#include <QTimer>
+
+#include <memory>
+
+#include "core/appsettings.h"
+#include "thememanager.h"
 
 int main(int argc, char *argv[])
 {
+    QApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
+
     QApplication app(argc, argv);
+    QApplication::setOrganizationName(QStringLiteral("Avionix"));
+    QApplication::setApplicationName(QStringLiteral("Avionix"));
+    QApplication::setApplicationVersion(QStringLiteral(AVIONIX_VERSION));
 
-    QPalette palette;
+    QCommandLineParser cli;
+    cli.setApplicationDescription(QStringLiteral("Avionix engine telemetry monitor"));
+    cli.addHelpOption();
+    cli.addVersionOption();
+    const QCommandLineOption replayOpt(QStringLiteral("replay"),
+        QStringLiteral("Replay an .avcap capture instead of the serial port."), QStringLiteral("file"));
+    const QCommandLineOption speedOpt(QStringLiteral("speed"),
+        QStringLiteral("Replay speed factor (default 1)."), QStringLiteral("factor"), QStringLiteral("1"));
+    const QCommandLineOption loopOpt(QStringLiteral("loop"), QStringLiteral("Loop the replay."));
+    const QCommandLineOption settingsOpt(QStringLiteral("settings"),
+        QStringLiteral("Use an INI file for settings instead of the platform store."), QStringLiteral("ini"));
+    const QCommandLineOption themeOpt(QStringLiteral("theme"),
+        QStringLiteral("Theme to start with (overrides the saved one)."), QStringLiteral("name"));
+    cli.addOptions({replayOpt, speedOpt, loopOpt, settingsOpt, themeOpt});
+    cli.process(app);
 
-    // Load an application style
-    QFile styleFile( ":/qss/style.qss" );
-    styleFile.open( QFile::ReadOnly );
+    auto settings = cli.isSet(settingsOpt) ? std::make_unique<AppSettings>(cli.value(settingsOpt))
+                                           : std::make_unique<AppSettings>();
+    ThemeManager themes;
+    const QString requested = cli.isSet(themeOpt) ? cli.value(themeOpt) : settings->theme();
+    if (!themes.apply(app, requested))
+        themes.apply(app, ThemeManager::defaultTheme());
 
-    // Apply the loaded stylesheet
-    QString style( styleFile.readAll() );
-    app.setStyleSheet(style);
-    app.setStyleSheet(style);
+    MainWindow window(settings.get(), &themes);
+    window.show();
 
-    // Set background color for the main window
-    palette.setColor(QPalette::Window, QColor("#1e1d23"));
-    palette.setColor(QPalette::WindowText, QColor("#a9b7c6"));
-
-    // Set background color for QTextEdit and QPlainTextEdit
-    palette.setColor(QPalette::Base, QColor("#1e1d23"));
-    palette.setColor(QPalette::Text, QColor("#a9b7c6"));
-
-    // Set button colors (normal and default)
-    palette.setColor(QPalette::Button, QColor("#100E19"));
-    palette.setColor(QPalette::ButtonText, QColor("#d3dae3"));
-
-    // Set color for hover (using QPalette::AlternateBase for hover-like effect)
-    palette.setColor(QPalette::AlternateBase, QColor("#C0DB50")); // Hover effect color
-
-    // Set color for selection in QTableWidget
-    palette.setColor(QPalette::Highlight, QColor("#04b97f"));
-    palette.setColor(QPalette::HighlightedText, QColor("white"));
-
-    // Set header background color in QTableWidget
-    palette.setColor(QPalette::ToolTipBase, QColor("#323232"));
-    palette.setColor(QPalette::ToolTipText, QColor("#a9b7c6"));
-    app.setPalette(palette);
-
-    MainWindow m_MainWindow;
-    m_MainWindow.show();
+    if (cli.isSet(replayOpt)) {
+        const QString path = cli.value(replayOpt);
+        const double speed = cli.value(speedOpt).toDouble();
+        const bool loop = cli.isSet(loopOpt);
+        QTimer::singleShot(0, &window, [&window, path, speed, loop] {
+            window.startReplay(path, speed > 0 ? speed : 1.0, loop);
+        });
+    }
     return app.exec();
 }
-
-
-

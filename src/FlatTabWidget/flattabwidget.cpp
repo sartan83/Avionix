@@ -56,7 +56,8 @@ FlatTabWidget::FlatTabWidget(QWidget *parent)
 FlatTabWidget::~FlatTabWidget()
 {
     lineMorph->deleteLater();
-    fade->deleteLater();
+    if(fade != nullptr)
+        fade->deleteLater();
     for(const auto& item : pages)
     {
         item.fadeIn->deleteLater();
@@ -127,16 +128,20 @@ void FlatTabWidget::paintEvent(QPaintEvent *event)
         ui->SeparatorLine->setGeometry(rect);
         enqueueSeparatorRepaint = false;
     }
-    if(event->type() == QPaintEvent::PaletteChange)
-        redrawTabBar();
-
     QWidget::paintEvent(event);
+}
+
+void FlatTabWidget::changeEvent(QEvent *event)
+{
+    if(event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange)
+        redrawTabBar();
+    QWidget::changeEvent(event);
 }
 
 void FlatTabWidget::showEvent(QShowEvent *event)
 {
     repaintDivider();
-    setPalette(palette());
+    redrawTabBar();
     QWidget::showEvent(event);
 }
 

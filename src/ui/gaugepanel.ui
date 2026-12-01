@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>GaugePanel</class>
+ <widget class="QWidget" name="GaugePanel">
+  <layout class="QHBoxLayout" name="mainLayout">
+   <item>
+    <widget class="QGroupBox" name="oilPressureBox">
+     <property name="title">
+      <string>OIL PRESSURE</string>
+     </property>
+     <layout class="QVBoxLayout" name="oilPressureLayout">
+      <item>
+       <widget class="QcGaugeWidget" name="oilPressureGauge" native="true">
+        <property name="minimumSize">
+         <size>
+          <width>160</width>
+          <height>160</height>
+         </size>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="oilTemperatureBox">
+     <property name="title">
+      <string>OIL TEMPERATURE</string>
+     </property>
+     <layout class="QVBoxLayout" name="oilTemperatureLayout">
+      <item>
+       <widget class="QcGaugeWidget" name="oilTemperatureGauge" native="true">
+        <property name="minimumSize">
+         <size>
+          <width>160</width>
+          <height>160</height>
+         </size>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="fuelBox">
+     <property name="title">
+      <string>FUEL</string>
+     </property>
+     <layout class="QVBoxLayout" name="fuelLayout">
+      <item>
+       <widget class="QcGaugeWidget" name="fuelGauge" native="true">
+        <property name="minimumSize">
+         <size>
+          <width>160</width>
+          <height>160</height>
+         </size>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="torqueBox">
+     <property name="title">
+      <string>TORQUE</string>
+     </property>
+     <layout class="QVBoxLayout" name="torqueLayout">
+      <item>
+       <widget class="QcGaugeWidget" name="torqueGauge" native="true">
+        <property name="minimumSize">
+         <size>
+          <width>160</width>
+          <height>160</height>
+         </size>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QGroupBox" name="motorSpeedBox">
+     <property name="title">
+      <string>MOTOR SPEED</string>
+     </property>
+     <layout class="QVBoxLayout" name="motorSpeedLayout">
+      <item>
+       <widget class="QcGaugeWidget" name="motorSpeedGauge" native="true">
+        <property name="minimumSize">
+         <size>
+          <width>160</width>
+          <height>160</height>
+         </size>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>QcGaugeWidget</class>
+   <extends>QWidget</extends>
+   <header>gaugewidget.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

@@ -1,0 +1,70 @@
+name: build
+
+on:
+  push:
+    branches: [main, qt6-migration]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ${{ matrix.os }} / Qt 6
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-2022]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build qt6-base-dev qt6-base-dev-tools libqt6serialport6-dev libqt6websockets6-dev libgl1-mesa-dev libglx-dev
+
+      - name: Install Qt (Windows)
+        if: runner.os == 'Windows'
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.5.3
+          arch: win64_msvc2019_64
+          modules: qtserialport qtwebsockets
+          cache: true
+
+      - name: MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Deploy (Windows, Qt 6)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake --install build --prefix dist/Avionix
+          # Qt6PrintSupport is not checked: nothing calls QCustomPlot::savePdf (its only QPrinter use),
+          # so the release link drops the import and windeployqt skips the DLL. Calling it later
+          # brings the import back and windeployqt deploys it automatically.
+          foreach ($f in 'Avionix.exe', 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'Qt6SerialPort.dll',
+                         'platforms/qwindows.dll', 'imageformats/qjpeg.dll') {
+            if (-not (Test-Path "dist/Avionix/$f")) { throw "missing $f in deployed tree" }
+          }
+          Compress-Archive -Path dist/Avionix -DestinationPath Avionix-windows-x64-qt6.5.3.zip
+
+      - name: Upload Windows artifact
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Avionix-windows-x64-qt6.5.3
+          path: Avionix-windows-x64-qt6.5.3.zip
+          if-no-files-found: error

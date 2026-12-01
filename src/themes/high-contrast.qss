@@ -1,0 +1,57 @@
+/* Avionix theme: High contrast (black background, white text, yellow accent). */
+@title: High contrast;
+
+@window: #000000;
+@base: #000000;
+@text: #ffffff;
+@text-bright: #ffff00;
+@disabled: #a0a0a0;
+@accent: #ffff00;
+@selection: #0040ff;
+@button: #000000;
+@button-default: #1a1a1a;
+@button-text: #ffffff;
+@button-border: #ffffff;
+@hover: #00ffff;
+@pressed: #ff00ff;
+@frame: #ffffff;
+@pane-border: #ffffff;
+@header: #1a1a1a;
+@tab-widget-text: #ffffff;
+@lcd: #00ff00;
+@progress-text: #ffffff;
+@status: #00ffff;
+@check-hover-border: #ffffff;
+@slider-handle-start: #ffffff;
+@slider-handle-end: #c0c0c0;
+@slider-handle-border: #ffffff;
+@slider-track: #404040;
+
+@palette-Window: #000000;
+@palette-WindowText: #ffffff;
+@palette-Base: #000000;
+@palette-AlternateBase: #1a1a1a;
+@palette-Text: #ffffff;
+@palette-PlaceholderText: #c0c0c0;
+@palette-Button: #000000;
+@palette-ButtonText: #ffffff;
+@palette-BrightText: #ffff00;
+@palette-Light: #ffffff;
+@palette-Midlight: #c0c0c0;
+@palette-Mid: #808080;
+@palette-Dark: #404040;
+@palette-Shadow: #000000;
+@palette-Highlight: #ffff00;
+@palette-HighlightedText: #000000;
+@palette-ToolTipBase: #000000;
+@palette-ToolTipText: #ffffff;
+@palette-Link: #00ffff;
+
+QPushButton, QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
+        border: 2px solid #ffffff;
+}
+QToolTip {
+        color: #ffffff;
+        background-color: #000000;
+        border: 2px solid #ffff00;
+}

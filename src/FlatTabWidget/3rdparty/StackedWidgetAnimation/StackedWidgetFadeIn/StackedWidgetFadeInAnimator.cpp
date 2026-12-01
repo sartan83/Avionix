@@ -39,7 +39,7 @@ StackedWidgetFadeInAnimator::StackedWidgetFadeInAnimator(QStackedWidget* _contai
 
 	m_decorator->hide();
 
-    connect(m_animation, &QPropertyAnimation::finished, [=, this] {
+    connect(m_animation, &QPropertyAnimation::finished, [=] {
 		setAnimatedStopped();
 
 		if (m_animation->direction() == QPropertyAnimation::Forward) {
