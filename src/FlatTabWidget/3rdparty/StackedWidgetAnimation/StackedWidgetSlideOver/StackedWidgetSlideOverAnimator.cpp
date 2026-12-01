@@ -41,7 +41,7 @@ StackedWidgetSlideOverAnimator::StackedWidgetSlideOverAnimator(QStackedWidget* _
 
 	m_decorator->hide();
 
-    connect(m_animation, &QPropertyAnimation::finished, [=, this] {
+    connect(m_animation, &QPropertyAnimation::finished, [=] {
 		setAnimatedStopped();
 
 		if (isAnimatedForward()) {
