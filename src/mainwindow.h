@@ -62,6 +62,7 @@ private slots:
 
 private:
     bool startSource(TelemetrySource *source);
+    void finishStop(bool promptSave, const QString &what);
     void buildThemeMenu();
     void createTrayIcon();
     void notify(const QString &title, const QString &body);

@@ -143,10 +143,10 @@ MainWindow::~MainWindow()
 bool MainWindow::startSource(TelemetrySource *source)
 {
     if (m_source) {
-        m_promptSaveOnStop = false;
+        m_source->disconnect(this);
         m_source->stop();
         m_source->deleteLater();
-        m_promptSaveOnStop = true;
+        m_logger->stop();
     }
     m_source = source;
     source->setParent(this);
@@ -221,14 +221,25 @@ void MainWindow::onSourceStarted()
 
 void MainWindow::onSourceStopped()
 {
+    // The last chunks may still be queued on the pipeline thread (a replay stops right after
+    // emitting its final bytes). Drain it, then finish after the model updates it posted to us.
+    QMetaObject::invokeMethod(m_pipeline, [] {}, Qt::BlockingQueuedConnection);
+    const bool promptSave = m_promptSaveOnStop;
+    const QString what = m_source ? m_source->description() : QString();
+    QMetaObject::invokeMethod(this, [this, promptSave, what] { finishStop(promptSave, what); },
+                              Qt::QueuedConnection);
+}
+
+void MainWindow::finishStop(bool promptSave, const QString &what)
+{
     m_logger->stop();
     m_gaugePanel->reset();
     updateConnectionUi();
-    const QString what = m_source ? m_source->description() : QString();
+    refreshSessionPanel();
     statusBar()->showMessage(tr("Stopped: %1").arg(what), 5000);
     notify(tr("Disconnected"), tr("%1 closed").arg(what));
-    if (m_promptSaveOnStop && m_logger->rowCount() > 0)
-        QTimer::singleShot(0, this, &MainWindow::saveSession);
+    if (promptSave && m_logger->rowCount() > 0)
+        saveSession();
 }
 
 void MainWindow::onSourceError(const QString &message)
