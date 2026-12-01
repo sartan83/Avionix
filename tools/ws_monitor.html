@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Avionix — Live Telemetry Monitor</title>
+  <style>
+    :root {
+      --bg: #0f131a;
+      --panel: #171d27;
+      --border: #263042;
+      --text: #e6ecf5;
+      --muted: #8b98ad;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+    input[type="text"] {
+      width: 240px;
+      padding: 6px 10px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+    }
+    button {
+      padding: 6px 14px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--accent);
+      color: #06131f;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #2b3547;
+      color: var(--muted);
+    }
+    .badge.connected { background: rgba(34, 197, 94, 0.18); color: var(--ok); }
+    .badge.error { background: rgba(239, 68, 68, 0.18); color: var(--err); }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-bottom: 16px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .meta strong { color: var(--text); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: border-color 0.15s ease;
+    }
+    .card.fault {
+      border-color: var(--err);
+      background: rgba(239, 68, 68, 0.08);
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+      margin-bottom: 6px;
+    }
+    .fault-tag {
+      display: none;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--err);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+    .card.fault .fault-tag { display: inline-block; }
+    .value-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .max {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .bar-track {
+      height: 6px;
+      background: var(--bg);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.08s linear;
+    }
+    .card.fault .bar-fill { background: var(--err); }
+    .empty {
+      padding: 32px;
+      text-align: center;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Avionix Live Monitor</h1>
+    <span id="status" class="badge">Disconnected</span>
+    <div class="controls">
+      <input id="urlInput" type="text" value="ws://127.0.0.1:8765" aria-label="WebSocket URL" />
+      <button id="connectBtn" type="button">Connect</button>
+    </div>
+  </header>
+
+  <div class="meta">
+    <span>Counter: <strong id="counter">-</strong></span>
+    <span>Timestamp: <strong id="timestamp">-</strong></span>
+    <span>Rate: <strong id="rate">0.0 Hz</strong></span>
+    <span>Active faults: <strong id="faultCount">0</strong></span>
+  </div>
+
+  <main id="grid" class="grid">
+    <div class="empty">Connect to an Avionix TelemetryPublisher WebSocket to view live sensors.</div>
+  </main>
+
+  <script>
+    (() => {
+      const urlInput = document.getElementById("urlInput");
+      const connectBtn = document.getElementById("connectBtn");
+      const statusEl = document.getElementById("status");
+      const counterEl = document.getElementById("counter");
+      const timestampEl = document.getElementById("timestamp");
+      const rateEl = document.getElementById("rate");
+      const faultCountEl = document.getElementById("faultCount");
+      const gridEl = document.getElementById("grid");
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("url")) {
+        urlInput.value = params.get("url");
+      }
+
+      let ws = null;
+      let cards = new Map();
+      let msgTimestamps = [];
+
+      function setStatus(label, cls) {
+        statusEl.textContent = label;
+        statusEl.className = "badge" + (cls ? " " + cls : "");
+      }
+
+      function renderSensors(sensors) {
+        gridEl.innerHTML = "";
+        cards.clear();
+        for (const s of sensors) {
+          const card = document.createElement("section");
+          card.className = "card";
+          card.innerHTML =
+            '<div class="card-head">' +
+              '<span class="label"></span>' +
+              '<span class="fault-tag">ERROR</span>' +
+            '</div>' +
+            '<div class="value-row">' +
+              '<span class="value">0.0</span>' +
+              '<span class="max"></span>' +
+            '</div>' +
+            '<div class="bar-track"><div class="bar-fill"></div></div>';
+          card.querySelector(".label").textContent = s.label;
+          card.querySelector(".max").textContent = "/ " + s.max;
+          gridEl.appendChild(card);
+          cards.set(s.key, {
+            card,
+            valueEl: card.querySelector(".value"),
+            barEl: card.querySelector(".bar-fill"),
+            max: Number(s.max) || 1
+          });
+        }
+      }
+
+      function applySample(msg) {
+        const now = performance.now();
+        msgTimestamps.push(now);
+        while (msgTimestamps.length > 0 && now - msgTimestamps[0] > 1000) {
+          msgTimestamps.shift();
+        }
+        rateEl.textContent = msgTimestamps.length.toFixed(1) + " Hz";
+        counterEl.textContent = msg.counter;
+        timestampEl.textContent = new Date(msg.ts).toLocaleTimeString();
+
+        const values = msg.values || {};
+        const errors = msg.errors || {};
+        let faults = 0;
+
+        for (const [key, refs] of cards.entries()) {
+          const v = Number(values[key] ?? 0);
+          const hasErr = Number(errors[key] ?? 0) > 0;
+          if (hasErr) faults++;
+          refs.valueEl.textContent = v.toFixed(1);
+          const pct = Math.max(0, Math.min(100, (v / refs.max) * 100));
+          refs.barEl.style.width = pct.toFixed(1) + "%";
+          refs.card.classList.toggle("fault", hasErr);
+        }
+        faultCountEl.textContent = String(faults);
+      }
+
+      function disconnect() {
+        if (ws) {
+          ws.close();
+          ws = null;
+        }
+        connectBtn.textContent = "Connect";
+        connectBtn.classList.remove("secondary");
+      }
+
+      function connect() {
+        disconnect();
+        const url = urlInput.value.trim();
+        if (!url) return;
+        setStatus("Connecting...", "");
+        try {
+          ws = new WebSocket(url);
+        } catch (err) {
+          setStatus("Invalid URL", "error");
+          return;
+        }
+        connectBtn.textContent = "Disconnect";
+        connectBtn.classList.add("secondary");
+
+        ws.addEventListener("open", () => {
+          msgTimestamps = [];
+          setStatus("Connected", "connected");
+        });
+        ws.addEventListener("close", () => {
+          ws = null;
+          setStatus("Disconnected", "");
+          connectBtn.textContent = "Connect";
+          connectBtn.classList.remove("secondary");
+        });
+        ws.addEventListener("error", () => {
+          setStatus("Connection error", "error");
+        });
+        ws.addEventListener("message", (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            if (msg.type === "hello" && Array.isArray(msg.sensors)) {
+              renderSensors(msg.sensors);
+            } else if (msg.type === "sample") {
+              applySample(msg);
+            }
+          } catch (_) {
+            // Ignore malformed messages
+          }
+        });
+      }
+
+      connectBtn.addEventListener("click", () => {
+        if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+          disconnect();
+        } else {
+          connect();
+        }
+      });
+
+      urlInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") connect();
+      });
+    })();
+  </script>
+</body>
+</html>
