@@ -10,3 +10,9 @@ foreach(test_src ${AVIONIX_TESTS})
     add_test(NAME ${test_name} COMMAND ${test_name})
     set_tests_properties(${test_name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endforeach()
+
+# tst_themes exercises the widgets-side ThemeManager and the compiled-in qss resources.
+if(TARGET tst_themes)
+    target_sources(tst_themes PRIVATE ${SRC}/thememanager.cpp ${SRC}/thememanager.h ${SRC}/resources.qrc)
+    target_link_libraries(tst_themes PRIVATE ${QT}::Widgets)
+endif()

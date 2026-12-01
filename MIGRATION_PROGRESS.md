@@ -21,3 +21,12 @@ Integration branch: `qt6-migration` (child PRs target it; final PR `qt6-migratio
 - `src/core/telemetrysource.h` — abstract `TelemetrySource` (`start/stop`, `bytesReceived(chunk)`).
 - `src/core/capturefile.h` — `*.avcap` recorded serial captures; `tools/gen_capture.py` regenerates `tests/data/*.avcap`.
 - Build: every `src/core/*.cpp` goes into `avionix_core`; every `tests/tst_*.cpp` becomes a CTest QtTest.
+
+## Wave 1 + 2 status (leader)
+
+- T1 parser (#4), T2 sources/logger (#2), T4 settings (#1), T5 themes (#6), T6 publisher (#3): merged.
+- Wave 2: `Process_message` removed; `TelemetryPipeline` (core, worker thread) feeds `TelemetryModel`.
+  `MainWindow` is view-only wiring: `GaugePanel` (gaugepanel.ui), `PlotPanel`, `SensorErrorTable::setSnapshot`,
+  menus/actions + dockable "Session" panel in mainwindow.ui, `SerialSource`/`FakeSource` replay,
+  `SessionLogger`, `TelemetryPublisher`, `ThemeManager`, `AppSettings` (window state, theme, paths, publisher).
+- CLI: `Avionix --replay <file.avcap> [--speed N] [--loop] [--settings <ini>] [--theme <name>]`.

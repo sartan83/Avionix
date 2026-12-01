@@ -101,11 +101,13 @@ endif()
 set(AVIONIX_APP_SOURCES
     ${SRC}/main.cpp
     ${SRC}/mainwindow.cpp ${SRC}/mainwindow.h ${SRC}/mainwindow.ui
-    ${SRC}/process_message.cpp ${SRC}/process_message.h
     ${SRC}/gaugewidget.cpp ${SRC}/gaugewidget.h
     ${SRC}/sensorerrordelegate.cpp ${SRC}/sensorerrordelegate.h
     ${SRC}/sensorerrortable.cpp ${SRC}/sensorerrortable.h ${SRC}/sensorerrortable.ui
     ${SRC}/settingsdialog.cpp ${SRC}/settingsdialog.h ${SRC}/settingsdialog.ui
+    ${SRC}/thememanager.cpp ${SRC}/thememanager.h
+    ${SRC}/ui/gaugepanel.cpp ${SRC}/ui/gaugepanel.h ${SRC}/ui/gaugepanel.ui
+    ${SRC}/ui/plotpanel.cpp ${SRC}/ui/plotpanel.h
     ${SRC}/resources.qrc
 )
 
@@ -116,6 +118,7 @@ else()
 endif()
 set_target_properties(Avionix PROPERTIES WIN32_EXECUTABLE ON MACOSX_BUNDLE ON)
 target_include_directories(Avionix PRIVATE ${SRC})
+target_compile_definitions(Avionix PRIVATE AVIONIX_VERSION="${PROJECT_VERSION}")
 target_link_libraries(Avionix PRIVATE
     avionix_core flattabwidget qcustomplot
     ${QT}::Core ${QT}::Gui ${QT}::Widgets ${QT}::SerialPort ${QT}::PrintSupport)
@@ -159,9 +162,10 @@ if(AVIONIX_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
 
-    # tst_resources needs Widgets and the application resources (resources.qrc).
+    # tst_resources needs Widgets, ThemeManager and the application resources (resources.qrc).
     if(TARGET tst_resources)
-        target_sources(tst_resources PRIVATE ${SRC}/resources.qrc)
+        target_sources(tst_resources PRIVATE
+            ${SRC}/thememanager.cpp ${SRC}/thememanager.h ${SRC}/resources.qrc)
         set_target_properties(tst_resources PROPERTIES AUTORCC ON)
         target_link_libraries(tst_resources PRIVATE ${QT}::Gui ${QT}::Widgets)
         avionix_strict_target(tst_resources)

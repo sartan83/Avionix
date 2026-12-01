@@ -1,3 +1,5 @@
+#include "thememanager.h"
+
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
@@ -64,12 +66,20 @@ class TestResources : public QObject
     Q_OBJECT
 
 private slots:
-    void styleSheetIsBundled()
+    void styleSheetsAreBundled_data()
     {
-        QFile f(QStringLiteral(":/qss/style.qss"));
+        QTest::addColumn<QString>("path");
+        for (const char *file : {"base", "dark", "light", "high-contrast"})
+            QTest::newRow(file) << ThemeManager::resourceDir() + QLatin1Char('/') + QLatin1String(file)
+                                       + QStringLiteral(".qss");
+    }
+
+    void styleSheetsAreBundled()
+    {
+        QFETCH(QString, path);
+        QFile f(path);
         QVERIFY2(f.open(QIODevice::ReadOnly | QIODevice::Text), qPrintable(f.errorString()));
         QVERIFY(f.size() > 0);
-        QVERIFY(QString::fromUtf8(f.readAll()).contains(QLatin1String("QMainWindow")));
     }
 
     void invalidStyleSheetIsReported()
@@ -80,11 +90,21 @@ private slots:
         QVERIFY2(!warnings.isEmpty(), "Qt did not warn about a broken stylesheet");
     }
 
-    void styleSheetAppliesWithoutWarnings()
+    void themesApplyWithoutWarnings_data()
     {
-        QFile f(QStringLiteral(":/qss/style.qss"));
-        QVERIFY(f.open(QIODevice::ReadOnly | QIODevice::Text));
-        const QString qss = QString::fromUtf8(f.readAll());
+        QTest::addColumn<QString>("theme");
+        const QStringList themes = ThemeManager().availableThemes();
+        QVERIFY(themes.contains(ThemeManager::defaultTheme()));
+        for (const QString &theme : themes)
+            QTest::newRow(qPrintable(theme)) << theme;
+    }
+
+    void themesApplyWithoutWarnings()
+    {
+        QFETCH(QString, theme);
+        const QString qss = ThemeManager().styleSheet(theme);
+        QVERIFY(qss.contains(QLatin1String("QMainWindow")));
+        QVERIFY2(!qss.contains(QLatin1Char('@')), "unresolved theme token");
 
         const QStringList warnings = applyStyleSheet(qss);
         QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join(QLatin1Char('\n'))));

@@ -4,7 +4,10 @@
         <file>img/off-icon.jpg</file>
         <file>img/on-icon.jpg</file>
     </qresource>
-    <qresource prefix="/qss">
-        <file>style.qss</file>
+    <qresource prefix="/themes">
+        <file alias="base.qss">themes/base.qss</file>
+        <file alias="dark.qss">themes/dark.qss</file>
+        <file alias="light.qss">themes/light.qss</file>
+        <file alias="high-contrast.qss">themes/high-contrast.qss</file>
     </qresource>
 </RCC>
