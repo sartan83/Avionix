@@ -102,7 +102,8 @@ MainWindow::MainWindow(AppSettings *settings, ThemeManager *themes, QWidget *par
         ui->widget->setCurrentTab((ui->widget->getCurrentTab() + 1) % kTabCount);
     });
     QAction *prevTab = ui->menuView->addAction(tr("Previous Panel"));
-    prevTab->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_PageUp), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Backtab)});
+    // Ctrl+Shift+Tab arrives as both "Ctrl+Shift+Tab" and "Ctrl+Backtab"; binding both is ambiguous.
+    prevTab->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_PageUp), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Tab)});
     connect(prevTab, &QAction::triggered, this, [this] {
         ui->widget->setCurrentTab((ui->widget->getCurrentTab() + kTabCount - 1) % kTabCount);
     });
