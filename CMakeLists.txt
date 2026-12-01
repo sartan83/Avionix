@@ -52,7 +52,6 @@ target_link_libraries(flattabwidget PUBLIC ${QT}::Widgets)
 set(AVIONIX_APP_SOURCES
     ${SRC}/main.cpp
     ${SRC}/mainwindow.cpp ${SRC}/mainwindow.h ${SRC}/mainwindow.ui
-    ${SRC}/process_message.cpp ${SRC}/process_message.h
     ${SRC}/gaugewidget.cpp ${SRC}/gaugewidget.h
     ${SRC}/qcustomplot.cpp ${SRC}/qcustomplot.h
     ${SRC}/sensorerrordelegate.cpp ${SRC}/sensorerrordelegate.h
@@ -70,6 +69,7 @@ else()
     add_executable(Avionix WIN32 ${AVIONIX_APP_SOURCES})
 endif()
 target_include_directories(Avionix PRIVATE ${SRC})
+target_compile_definitions(Avionix PRIVATE AVIONIX_VERSION="${PROJECT_VERSION}")
 target_link_libraries(Avionix PRIVATE
     avionix_core flattabwidget
     ${QT}::Core ${QT}::Gui ${QT}::Widgets ${QT}::SerialPort ${QT}::PrintSupport)

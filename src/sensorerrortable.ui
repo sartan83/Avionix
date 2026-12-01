@@ -74,40 +74,6 @@
          <property name="autoFillBackground">
           <bool>false</bool>
          </property>
-         <property name="styleSheet">
-          <string notr="true">QTableWidget {
-    background-color: #1e1d23;
-    color: #a9b7c6;
-    border: 1px solid #050a0e;
-    border-radius: 6px;
-}
-
-
-
-QHeaderView::section {
-    background-color: #2b2a30;
-    color: #a9b7c6;
-    padding: 5px;
-    border: 1px solid #050a0e;
-    font-weight: bold;
-}
-
-QHeaderView::section:horizontal {
-    border-bottom: 2px solid #2b2a30;
-}
-
-QHeaderView::section:vertical {
-    border-right: 2px solid #2b2a30;
-}
-
-
-
-QTableWidget::item:pressed {
-    background-color: #007b50;
-    color: #ffffff;
-}
-</string>
-         </property>
          <property name="frameShape">
           <enum>QFrame::NoFrame</enum>
          </property>
@@ -575,40 +541,6 @@ QTableWidget::item:pressed {
          <width>16777211</width>
          <height>16777215</height>
         </size>
-       </property>
-       <property name="styleSheet">
-        <string notr="true">QTableWidget {
-    background-color: #1e1d23;
-    color: #a9b7c6;
-    border: 1px solid #050a0e;
-    border-radius: 6px;
-}
-
-
-
-QHeaderView::section {
-    background-color: #2b2a30;
-    color: #a9b7c6;
-    padding: 5px;
-    border: 1px solid #050a0e;
-    font-weight: bold;
-}
-
-QHeaderView::section:horizontal {
-    border-bottom: 2px solid #2b2a30;
-}
-
-QHeaderView::section:vertical {
-    border-right: 2px solid #2b2a30;
-}
-
-
-
-QTableWidget::item:pressed {
-    background-color: #007b50;
-    color: #ffffff;
-}
-</string>
        </property>
        <property name="frameShape">
         <enum>QFrame::NoFrame</enum>

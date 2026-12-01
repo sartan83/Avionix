@@ -2,102 +2,90 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
-#include <QSerialPort>
-#include <QSerialPortInfo>
-#include <QTimer>
+#include <QPointer>
 #include <QSystemTrayIcon>
-#include <QHBoxLayout>
-#include <QGroupBox>
-#include <QDateTime>
-#include <QKeyEvent>
-#include <QTextStream>
+#include <QThread>
 
-#include "process_message.h"
-#include "gaugewidget.h"
-#include "settingsdialog.h"
-#include "qcustomplot.h"
-#include "sensorerrortable.h"
+#include "core/telemetrysample.h"
+
+class AppSettings;
+class ThemeManager;
+class TelemetryModel;
+class TelemetryPipeline;
+class TelemetrySource;
+class TelemetryPublisher;
+class SessionLogger;
+class SettingsDialog;
+class GaugePanel;
+class PlotPanel;
+class SensorErrorTable;
+class QActionGroup;
+class QLabel;
+class QTimer;
 
 QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
 QT_END_NAMESPACE
 
+// View-only shell: owns the telemetry objects and wires them to the panels via signals/slots.
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
 public:
-    explicit MainWindow(QWidget *parent = nullptr);
+    MainWindow(AppSettings *settings, ThemeManager *themes, QWidget *parent = nullptr);
     ~MainWindow() override;
 
-    void createGauge(QcGaugeWidget*, QcNeedleItem*, QString, int, QList<QPair<QColor,float>>);
-    void showMessage(QString title, QString body);
-    void createPlot(QCustomPlot*);
-    void createTrayIcon();
-    void createActions();
+    // Replays an .avcap capture as if it came from the serial port.
+    bool startReplay(const QString &path, double speedFactor = 1.0, bool loop = false);
 
 public slots:
-    void on_connectButton_clicked();
-    void on_setting_clicked();
-    void read_data();
-    void wait_for_data();
-    void legendDoubleClick(QCPLegend*, QCPAbstractLegendItem* item);
-    void contextMenuRequest(QPoint pos);
-    void moveLegend();
-    void updateGaugePanel();
-    void updatePlotPanel();
-    void updateTablePanel();
-    void saveToFile();
+    void toggleSerialConnection();
+    void openReplay();
+    void stopSource();
+    void saveSession();
+    void showSettings();
+    void setTheme(const QString &name);
+    void setPublisherEnabled(bool enabled);
 
 protected:
     void keyPressEvent(QKeyEvent *event) override;
+    void closeEvent(QCloseEvent *event) override;
 
-signals:
-    void startProcess();
-    void saveSignal();
+private slots:
+    void onModelUpdated(const Telemetry::TelemetrySnapshot &snapshot);
+    void onSourceStarted();
+    void onSourceStopped();
+    void onSourceError(const QString &message);
+    void onSettingsChanged();
+    void refreshSessionPanel();
 
 private:
-    Ui::MainWindow *ui;
-    QSerialPort* m_port;
-    QList<QSerialPortInfo> m_portList;
-    QTimer* m_ScanTimer;
-    Process_message* messageHandler;
-    QThread* process_thread;
-    QcGaugeWidget* m_OilPressureGauge;
-    QcNeedleItem* m_OilPressureNeedle;
-    QcGaugeWidget* m_OilTemperatureGauge;
-    QcNeedleItem* m_OilTemperatureNeedle;
-    QcGaugeWidget* m_FuelGauge;
-    QcNeedleItem* m_FuelNeedle;
-    QcNeedleItem* m_TorqueNeedle;
-    QcGaugeWidget* m_TorqueGauge;
-    QcNeedleItem* m_MotorSpeedNeedle;
-    QcGaugeWidget* m_MotorSpeedGauge;
-    SettingsDialog* m_settings;
-    QSystemTrayIcon* m_trayIcon;
-    QMenu* m_trayIconMenu;
-    QAction* m_minimizeAction;
-    QAction* m_maximizeAction;
-    QAction* m_restoreAction;
-    QAction* m_quitAction;
-    QHBoxLayout main_layout;
-    QHBoxLayout plot_layout;
-    QVBoxLayout MOTOR_SPEED_layout;
-    QGroupBox MOTOR_SPEED_box;
-    QVBoxLayout TORQUE_layout;
-    QGroupBox TORQUE_box;
-    QVBoxLayout OIL_TEMPERATURE_layout;
-    QGroupBox OIL_TEMPERATURE_box;
-    QVBoxLayout FUEL_layout;
-    QGroupBox FUEL_box;
-    QVBoxLayout OIL_PRESSURE_layout;
-    QGroupBox OIL_PRESSURE_box;
-    QWidget main_widget;
-    QWidget plot_widget;
-    QCustomPlot plot;
-    SensorErrorTable sensorTables;
-    QFile* file;
+    bool startSource(TelemetrySource *source);
+    void buildThemeMenu();
+    void createTrayIcon();
+    void notify(const QString &title, const QString &body);
+    void updateConnectionUi();
 
-    bool connection_status;
+    Ui::MainWindow *ui;
+    AppSettings *m_settings;
+    ThemeManager *m_themes;
+
+    TelemetryModel *m_model;
+    TelemetryPipeline *m_pipeline;
+    QThread m_pipelineThread;
+    QPointer<TelemetrySource> m_source;
+    SessionLogger *m_logger;
+    TelemetryPublisher *m_publisher;
+    SettingsDialog *m_settingsDialog;
+
+    GaugePanel *m_gaugePanel;
+    PlotPanel *m_plotPanel;
+    SensorErrorTable *m_sensorTable;
+    QActionGroup *m_themeGroup = nullptr;
+    QTimer *m_sessionRefresh;
+    QSystemTrayIcon *m_trayIcon = nullptr;
+    bool m_promptSaveOnStop = true;
 };
+
 #endif // MAINWINDOW_H
