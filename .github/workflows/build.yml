@@ -67,8 +67,10 @@ jobs:
         shell: pwsh
         run: |
           cmake --install build --prefix dist/Avionix
-          foreach ($f in 'Avionix.exe', 'Qt6Core.dll', 'Qt6Widgets.dll', 'Qt6SerialPort.dll',
-                         'Qt6PrintSupport.dll', 'platforms/qwindows.dll', 'imageformats/qjpeg.dll') {
+          # Qt6PrintSupport is linked but has no imports (QCustomPlot exports PDF via QPdfWriter),
+          # so windeployqt rightly skips it.
+          foreach ($f in 'Avionix.exe', 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'Qt6SerialPort.dll',
+                         'platforms/qwindows.dll', 'imageformats/qjpeg.dll') {
             if (-not (Test-Path "dist/Avionix/$f")) { throw "missing $f in deployed tree" }
           }
           Compress-Archive -Path dist/Avionix -DestinationPath Avionix-windows-x64-qt${{ matrix.qt_version }}.zip
