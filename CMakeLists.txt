@@ -59,6 +59,8 @@ set(AVIONIX_APP_SOURCES
     ${SRC}/sensorerrortable.cpp ${SRC}/sensorerrortable.h ${SRC}/sensorerrortable.ui
     ${SRC}/settingsdialog.cpp ${SRC}/settingsdialog.h ${SRC}/settingsdialog.ui
     ${SRC}/thememanager.cpp ${SRC}/thememanager.h
+    ${SRC}/ui/gaugepanel.cpp ${SRC}/ui/gaugepanel.h ${SRC}/ui/gaugepanel.ui
+    ${SRC}/ui/plotpanel.cpp ${SRC}/ui/plotpanel.h
     ${SRC}/resources.qrc
 )
 
