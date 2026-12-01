@@ -8,23 +8,12 @@ on:
 
 jobs:
   build:
-    name: ${{ matrix.os }} / Qt ${{ matrix.qt }}
+    name: ${{ matrix.os }} / Qt 6
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-22.04, windows-2022]
-        qt: ['5', '6']
-        include:
-          - qt: '5'
-            qt_version: '5.15.2'
-            qt_modules: ''
-            experimental: false
-          - qt: '6'
-            qt_version: '6.5.3'
-            qt_modules: 'qtserialport qtwebsockets'
-            experimental: false
     steps:
       - uses: actions/checkout@v4
 
@@ -32,19 +21,15 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          if [ "${{ matrix.qt }}" = "5" ]; then
-            sudo apt-get install -y ninja-build qtbase5-dev libqt5serialport5-dev libqt5websockets5-dev libgl1-mesa-dev
-          else
-            sudo apt-get install -y ninja-build qt6-base-dev qt6-base-dev-tools libqt6serialport6-dev libqt6websockets6-dev libgl1-mesa-dev libglx-dev
-          fi
+          sudo apt-get install -y ninja-build qt6-base-dev qt6-base-dev-tools libqt6serialport6-dev libqt6websockets6-dev libgl1-mesa-dev libglx-dev
 
       - name: Install Qt (Windows)
         if: runner.os == 'Windows'
         uses: jurplel/install-qt-action@v4
         with:
-          version: ${{ matrix.qt_version }}
+          version: 6.5.3
           arch: win64_msvc2019_64
-          modules: ${{ matrix.qt_modules }}
+          modules: qtserialport qtwebsockets
           cache: true
 
       - name: MSVC environment
@@ -52,7 +37,7 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
 
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DAVIONIX_QT_MAJOR=${{ matrix.qt }}
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
         run: cmake --build build --parallel
@@ -63,7 +48,7 @@ jobs:
         run: ctest --test-dir build --output-on-failure
 
       - name: Deploy (Windows, Qt 6)
-        if: runner.os == 'Windows' && matrix.qt == '6'
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           cmake --install build --prefix dist/Avionix
@@ -74,12 +59,12 @@ jobs:
                          'platforms/qwindows.dll', 'imageformats/qjpeg.dll') {
             if (-not (Test-Path "dist/Avionix/$f")) { throw "missing $f in deployed tree" }
           }
-          Compress-Archive -Path dist/Avionix -DestinationPath Avionix-windows-x64-qt${{ matrix.qt_version }}.zip
+          Compress-Archive -Path dist/Avionix -DestinationPath Avionix-windows-x64-qt6.5.3.zip
 
       - name: Upload Windows artifact
-        if: runner.os == 'Windows' && matrix.qt == '6'
+        if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
-          name: Avionix-windows-x64-qt${{ matrix.qt_version }}
-          path: Avionix-windows-x64-qt${{ matrix.qt_version }}.zip
+          name: Avionix-windows-x64-qt6.5.3
+          path: Avionix-windows-x64-qt6.5.3.zip
           if-no-files-found: error

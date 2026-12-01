@@ -4,7 +4,7 @@ Avionix includes an optional `TelemetryPublisher` adapter (`src/core/telemetrypu
 
 ## Building
 
-Qt WebSockets is an optional dependency in `CMakeLists.txt`. When `Qt5::WebSockets` or `Qt6::WebSockets` is found, `avionix_core` links it and defines `AVIONIX_HAVE_WEBSOCKETS`. When absent, `TelemetryPublisher` compiles as a no-op stub (`TelemetryPublisher::isSupported()` returns `false`).
+Qt WebSockets is an optional dependency in `CMakeLists.txt`. When `Qt6::WebSockets` is found, `avionix_core` links it and defines `AVIONIX_HAVE_WEBSOCKETS`. When absent, `TelemetryPublisher` compiles as a no-op stub (`TelemetryPublisher::isSupported()` returns `false`).
 
 ## C++ Usage
 

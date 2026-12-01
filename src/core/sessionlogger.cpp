@@ -7,9 +7,7 @@
 #include <QStandardPaths>
 #include <QTextStream>
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <QStringConverter>
-#endif
 
 namespace {
 
@@ -87,11 +85,7 @@ bool SessionLogger::start(const QString &path)
     }
     m_file = std::move(file);
     m_out = std::make_unique<QTextStream>(m_file.get());
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     m_out->setEncoding(QStringConverter::Utf8);
-#else
-    m_out->setCodec("UTF-8");
-#endif
     m_out->setGenerateByteOrderMark(false);
     m_out->setLocale(QLocale::c());
 

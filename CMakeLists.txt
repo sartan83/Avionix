@@ -7,14 +7,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(AVIONIX_BUILD_TESTS "Build unit tests" ON)
-set(AVIONIX_QT_MAJOR "6" CACHE STRING "Qt major version to build against (6, or 5 as a fallback)")
-set_property(CACHE AVIONIX_QT_MAJOR PROPERTY STRINGS 6 5)
-
-set(QT_VERSION_MAJOR ${AVIONIX_QT_MAJOR})
-set(QT Qt${QT_VERSION_MAJOR})
-find_package(${QT} REQUIRED COMPONENTS Core Gui Widgets SerialPort PrintSupport)
-find_package(${QT} QUIET OPTIONAL_COMPONENTS WebSockets)
-message(STATUS "Building Avionix against Qt ${${QT}_VERSION}")
+find_package(Qt6 6.2 REQUIRED COMPONENTS Core Gui Widgets SerialPort PrintSupport)
+find_package(Qt6 QUIET OPTIONAL_COMPONENTS WebSockets)
+message(STATUS "Building Avionix against Qt ${Qt6_VERSION}")
 
 # qt_standard_project_setup() exists from Qt 6.3; Ubuntu 22.04 ships 6.2.
 if(COMMAND qt_standard_project_setup)
@@ -29,13 +24,7 @@ set(CMAKE_AUTORCC ON)
 # ---------------------------------------------------------------------------
 # Strict deprecation policy for our own (non-vendored QCustomPlot) code.
 # ---------------------------------------------------------------------------
-if(QT_VERSION_MAJOR EQUAL 6)
-    set(_avionix_werror_default ON)
-else()
-    set(_avionix_werror_default OFF)
-endif()
-option(AVIONIX_WERROR_DEPRECATED "Treat Qt deprecation warnings as errors in Avionix code"
-       ${_avionix_werror_default})
+option(AVIONIX_WERROR_DEPRECATED "Treat Qt deprecation warnings as errors in Avionix code" ON)
 
 function(avionix_strict_target target)
     target_compile_definitions(${target} PRIVATE
@@ -64,9 +53,9 @@ set(CMAKE_AUTOUIC_SEARCH_PATHS ${SRC} ${SRC}/FlatTabWidget)
 file(GLOB AVIONIX_CORE_SOURCES CONFIGURE_DEPENDS ${SRC}/core/*.cpp ${SRC}/core/*.h)
 add_library(avionix_core STATIC ${AVIONIX_CORE_SOURCES})
 target_include_directories(avionix_core PUBLIC ${SRC} ${SRC}/core)
-target_link_libraries(avionix_core PUBLIC ${QT}::Core ${QT}::SerialPort)
-if(TARGET ${QT}::WebSockets)
-    target_link_libraries(avionix_core PUBLIC ${QT}::WebSockets)
+target_link_libraries(avionix_core PUBLIC Qt6::Core Qt6::SerialPort)
+if(TARGET Qt6::WebSockets)
+    target_link_libraries(avionix_core PUBLIC Qt6::WebSockets)
     target_compile_definitions(avionix_core PUBLIC AVIONIX_HAVE_WEBSOCKETS)
 endif()
 target_compile_definitions(avionix_core PUBLIC QT_DEPRECATED_WARNINGS)
@@ -79,7 +68,7 @@ file(GLOB_RECURSE FLATTABWIDGET_SOURCES CONFIGURE_DEPENDS
     ${SRC}/FlatTabWidget/*.cpp ${SRC}/FlatTabWidget/*.h ${SRC}/FlatTabWidget/*.ui)
 add_library(flattabwidget STATIC ${FLATTABWIDGET_SOURCES})
 target_include_directories(flattabwidget PUBLIC ${SRC}/FlatTabWidget)
-target_link_libraries(flattabwidget PUBLIC ${QT}::Widgets)
+target_link_libraries(flattabwidget PUBLIC Qt6::Widgets)
 avionix_strict_target(flattabwidget)
 
 # ---------------------------------------------------------------------------
@@ -87,7 +76,7 @@ avionix_strict_target(flattabwidget)
 # ---------------------------------------------------------------------------
 add_library(qcustomplot STATIC ${SRC}/qcustomplot.cpp ${SRC}/qcustomplot.h)
 target_include_directories(qcustomplot PUBLIC ${SRC})
-target_link_libraries(qcustomplot PUBLIC ${QT}::Widgets ${QT}::PrintSupport)
+target_link_libraries(qcustomplot PUBLIC Qt6::Widgets Qt6::PrintSupport)
 # Upstream still uses APIs deprecated in Qt 5.15 (e.g. QPainter::HighQualityAntialiasing).
 if(MSVC)
     target_compile_options(qcustomplot PRIVATE /wd4996)
@@ -111,17 +100,13 @@ set(AVIONIX_APP_SOURCES
     ${SRC}/resources.qrc
 )
 
-if(QT_VERSION_MAJOR EQUAL 6)
-    qt_add_executable(Avionix ${AVIONIX_APP_SOURCES})
-else()
-    add_executable(Avionix ${AVIONIX_APP_SOURCES})
-endif()
+qt_add_executable(Avionix ${AVIONIX_APP_SOURCES})
 set_target_properties(Avionix PROPERTIES WIN32_EXECUTABLE ON MACOSX_BUNDLE ON)
 target_include_directories(Avionix PRIVATE ${SRC})
 target_compile_definitions(Avionix PRIVATE AVIONIX_VERSION="${PROJECT_VERSION}")
 target_link_libraries(Avionix PRIVATE
     avionix_core flattabwidget qcustomplot
-    ${QT}::Core ${QT}::Gui ${QT}::Widgets ${QT}::SerialPort ${QT}::PrintSupport)
+    Qt6::Core Qt6::Gui Qt6::Widgets Qt6::SerialPort Qt6::PrintSupport)
 avionix_strict_target(Avionix)
 
 # ---------------------------------------------------------------------------
@@ -133,7 +118,7 @@ if(WIN32)
     set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION .)
     include(InstallRequiredSystemLibraries)
 
-    get_target_property(_qmake_location ${QT}::qmake IMPORTED_LOCATION)
+    get_target_property(_qmake_location Qt6::qmake IMPORTED_LOCATION)
     get_filename_component(_qt_bin_dir "${_qmake_location}" DIRECTORY)
     find_program(WINDEPLOYQT_EXECUTABLE windeployqt HINTS "${_qt_bin_dir}")
     if(WINDEPLOYQT_EXECUTABLE)
@@ -167,7 +152,7 @@ if(AVIONIX_BUILD_TESTS)
         target_sources(tst_resources PRIVATE
             ${SRC}/thememanager.cpp ${SRC}/thememanager.h ${SRC}/resources.qrc)
         set_target_properties(tst_resources PROPERTIES AUTORCC ON)
-        target_link_libraries(tst_resources PRIVATE ${QT}::Gui ${QT}::Widgets)
+        target_link_libraries(tst_resources PRIVATE Qt6::Gui Qt6::Widgets)
         avionix_strict_target(tst_resources)
     endif()
 endif()

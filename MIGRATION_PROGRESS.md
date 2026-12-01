@@ -12,7 +12,7 @@ Integration branch: `qt6-migration` (child PRs target it; final PR `qt6-migratio
 | T5 | Themes: `style.qss` variants + `ThemeManager` | child | pending | |
 | T6 | `TelemetryPublisher` (WebSocket) fed by `TelemetryModel` | child | pending | |
 | W2 | `MainWindow` view-only wiring, `mainwindow.ui` / dock panels, `--replay` | leader | pending | |
-| F | Qt6-only CMake, remove `Avionix.pro`/`.pri`, E2E + report | leader | pending | |
+| F | Qt6-only CMake, remove `Avionix.pro`/`.pri`, E2E + report | leader | done (E2E pending) | |
 
 ## Shared contracts (Phase 0)
 
@@ -30,3 +30,5 @@ Integration branch: `qt6-migration` (child PRs target it; final PR `qt6-migratio
   menus/actions + dockable "Session" panel in mainwindow.ui, `SerialSource`/`FakeSource` replay,
   `SessionLogger`, `TelemetryPublisher`, `ThemeManager`, `AppSettings` (window state, theme, paths, publisher).
 - CLI: `Avionix --replay <file.avcap> [--speed N] [--loop] [--settings <ini>] [--theme <name>]`.
+
+- T3 Qt6 port (#5) merged. Final: CMake/CI are Qt6-only (Qt >= 6.2), Qt5 fallbacks removed, `src/Avionix.pro` and `FlatTabWidget.pri` deleted.
