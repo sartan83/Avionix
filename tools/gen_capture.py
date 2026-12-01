@@ -4,7 +4,7 @@
 Frame layout (README "Serial Communication"):
   A5 A5 A5 A5 | counter u8 | N u8 | N x (id u8, reserve 0, data u32 LE, factor u32 LE) | checksum u16 LE | 55
 Checksum = 16-bit sum of counter, N and, for each block, id + data bytes + factor bytes
-(the reserve byte is not summed) -- this mirrors the legacy Process_message implementation.
+(the reserve byte and blocks with unknown IDs are not summed) -- this mirrors the legacy Process_message implementation.
 
 Capture file: b"AVCAP1\\0\\0" then records of (u32 delayMs, u32 length, payload), little-endian.
 """
@@ -21,11 +21,12 @@ MAX = {1: 1000, 2: 400, 3: 800, 4: 800, 5: 400, 6: 400, 7: 400, 8: 400,
 
 def frame(counter, blocks, corrupt=None):
     body = bytearray([counter & 0xFF, len(blocks)])
-    checksum = counter + len(blocks)
+    checksum = (counter & 0xFF) + len(blocks)
     for ident, data, factor in blocks:
         raw = struct.pack("<BBII", ident, 0, data, factor)
         body += raw
-        checksum += ident + sum(raw[2:])
+        if 0x01 <= ident <= 0x0F or 0x11 <= ident <= 0x1F:  # unknown IDs are not summed
+            checksum += ident + sum(raw[2:])
     checksum &= 0xFFFF
     if corrupt == "checksum":
         checksum ^= 0x0101

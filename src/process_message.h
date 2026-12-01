@@ -1,74 +1,91 @@
 #ifndef PROCESS_MESSAGE_H
 #define PROCESS_MESSAGE_H
 
-
 #include <cstdint>
-#include <QString>
-#include <QMutex>
-#include <QWidget>
+#include <QByteArray>
 #include <QMap>
+#include <QMutex>
+#include <QObject>
+#include <QString>
 
+#include "core/telemetryframer.h"
+#include "core/telemetryparser.h"
+#include "core/telemetrysample.h"
 
-#define HEADER_VALUE 0xa5
-#define FOOTER_VALUE 0x55
+class TelemetryModel;
 
-#define OIL_PRESSURE       0x01
-#define OIL_TEMPERATURE    0x02
-#define FUEL_FLOW          0x03
-#define FUEL               0x04
-#define EGT                0x05
-#define TORQUE             0x06
-#define INDICATED_POWER    0x07
-#define FRICTIONAL_POWER   0x08
-#define THERMAL_EFFICIENCY 0x09
-#define AIR_FUEL_RATIO     0x0a
-#define MOTOR_SPEED        0x0b
-#define OUTPUT_AIR_SPEED   0x0c
-#define VIBRATION          0x0d
-#define BODY_TEMP          0x0e
-#define AIR_TEMP           0x0f
+// Legacy protocol IDs, kept so MainWindow / SensorErrorTable compile unchanged.
+// New code should use Telemetry::Sensor, Telemetry::sensorId() and Telemetry::errorId().
+constexpr quint8 HEADER_VALUE = Telemetry::kHeaderByte;
+constexpr quint8 FOOTER_VALUE = Telemetry::kFooterByte;
 
-#define OIL_PRESSURE_SENSOR_ERROR       0x11
-#define OIL_TEMPERATURE_SENSOR_ERROR    0x12
-#define FUEL_FLOW_SENSOR_ERROR          0x13
-#define FUEL_SENSOR_ERROR               0x14
-#define EGT_SENSOR_ERROR                0x15
-#define TORQUE_SENSOR_ERROR             0x16
-#define INDICATED_POWER_SENSOR_ERROR    0x17
-#define FRICTIONAL_POWER_SENSOR_ERROR   0x18
-#define THERMAL_EFFICIENCY_SENSOR_ERROR 0x19
-#define AIR_FUEL_RATIO_SENSOR_ERROR     0x1a
-#define MOTOR_SPEED_SENSOR_ERROR        0x1b
-#define OUTPUT_AIR_SPEED_SENSOR_ERROR   0x1c
-#define VIBRATION_SENSOR_ERROR          0x1d
-#define BODY_TEMP_SENSOR_ERROR          0x1e
-#define AIR_TEMP_SENSOR_ERROR           0x1f
+constexpr quint8 OIL_PRESSURE       = Telemetry::sensorId(Telemetry::Sensor::OilPressure);
+constexpr quint8 OIL_TEMPERATURE    = Telemetry::sensorId(Telemetry::Sensor::OilTemperature);
+constexpr quint8 FUEL_FLOW          = Telemetry::sensorId(Telemetry::Sensor::FuelFlow);
+constexpr quint8 FUEL               = Telemetry::sensorId(Telemetry::Sensor::Fuel);
+constexpr quint8 EGT                = Telemetry::sensorId(Telemetry::Sensor::Egt);
+constexpr quint8 TORQUE             = Telemetry::sensorId(Telemetry::Sensor::Torque);
+constexpr quint8 INDICATED_POWER    = Telemetry::sensorId(Telemetry::Sensor::IndicatedPower);
+constexpr quint8 FRICTIONAL_POWER   = Telemetry::sensorId(Telemetry::Sensor::FrictionalPower);
+constexpr quint8 THERMAL_EFFICIENCY = Telemetry::sensorId(Telemetry::Sensor::ThermalEfficiency);
+constexpr quint8 AIR_FUEL_RATIO     = Telemetry::sensorId(Telemetry::Sensor::AirFuelRatio);
+constexpr quint8 MOTOR_SPEED        = Telemetry::sensorId(Telemetry::Sensor::MotorSpeed);
+constexpr quint8 OUTPUT_AIR_SPEED   = Telemetry::sensorId(Telemetry::Sensor::OutputAirSpeed);
+constexpr quint8 VIBRATION          = Telemetry::sensorId(Telemetry::Sensor::Vibration);
+constexpr quint8 BODY_TEMP          = Telemetry::sensorId(Telemetry::Sensor::BodyTemp);
+constexpr quint8 AIR_TEMP           = Telemetry::sensorId(Telemetry::Sensor::AirTemp);
 
+constexpr quint8 OIL_PRESSURE_SENSOR_ERROR       = Telemetry::errorId(Telemetry::Sensor::OilPressure);
+constexpr quint8 OIL_TEMPERATURE_SENSOR_ERROR    = Telemetry::errorId(Telemetry::Sensor::OilTemperature);
+constexpr quint8 FUEL_FLOW_SENSOR_ERROR          = Telemetry::errorId(Telemetry::Sensor::FuelFlow);
+constexpr quint8 FUEL_SENSOR_ERROR               = Telemetry::errorId(Telemetry::Sensor::Fuel);
+constexpr quint8 EGT_SENSOR_ERROR                = Telemetry::errorId(Telemetry::Sensor::Egt);
+constexpr quint8 TORQUE_SENSOR_ERROR             = Telemetry::errorId(Telemetry::Sensor::Torque);
+constexpr quint8 INDICATED_POWER_SENSOR_ERROR    = Telemetry::errorId(Telemetry::Sensor::IndicatedPower);
+constexpr quint8 FRICTIONAL_POWER_SENSOR_ERROR   = Telemetry::errorId(Telemetry::Sensor::FrictionalPower);
+constexpr quint8 THERMAL_EFFICIENCY_SENSOR_ERROR = Telemetry::errorId(Telemetry::Sensor::ThermalEfficiency);
+constexpr quint8 AIR_FUEL_RATIO_SENSOR_ERROR     = Telemetry::errorId(Telemetry::Sensor::AirFuelRatio);
+constexpr quint8 MOTOR_SPEED_SENSOR_ERROR        = Telemetry::errorId(Telemetry::Sensor::MotorSpeed);
+constexpr quint8 OUTPUT_AIR_SPEED_SENSOR_ERROR   = Telemetry::errorId(Telemetry::Sensor::OutputAirSpeed);
+constexpr quint8 VIBRATION_SENSOR_ERROR          = Telemetry::errorId(Telemetry::Sensor::Vibration);
+constexpr quint8 BODY_TEMP_SENSOR_ERROR          = Telemetry::errorId(Telemetry::Sensor::BodyTemp);
+constexpr quint8 AIR_TEMP_SENSOR_ERROR           = Telemetry::errorId(Telemetry::Sensor::AirTemp);
+
+// Thin QObject wrapper: raw serial chunks -> TelemetryFramer -> TelemetryParser -> TelemetryModel.
 class Process_message : public QObject
 {
     Q_OBJECT
 
 public:
-    Process_message();
+    // If no model is injected, an internal one (child of this object) is used.
+    explicit Process_message(TelemetryModel *model = nullptr, QObject *parent = nullptr);
 
     void packData32(char byte1, char byte2, char byte3, char byte4, uint32_t* data);
     void packData16(char byte1, char byte2, uint16_t* data);
+    // Queues a raw chunk (not necessarily frame-aligned); processData() consumes it.
     void setRawData(QByteArray data);
+    // Legacy view of the model: protocol ID (sensor and error IDs) -> latest value.
     QMap<char,float> getFlags();
     void processData();
 
+    TelemetryModel *model() const { return m_model; }
+    // Frames rejected by the parser since construction (bad checksum, duplicate, ...).
+    quint64 rejectedFrames() const;
+
 private:
-    int MSG_counter;
-    QByteArray rawData;
-    QMutex m_mtx;
-    QMap<char,float> flag;
+    TelemetryModel *m_model;
+    QByteArray m_pending;
+    QMutex m_pendingMtx;
+    mutable QMutex m_mtx;
+    TelemetryFramer m_framer;
+    TelemetryParser m_parser;
+    quint64 m_rejected = 0;
 
 signals:
     void updateGauge();
     void updatePlot();
     void updateTable();
+    void sampleDecoded(const Telemetry::TelemetrySample &sample);
 };
-
-
 
 #endif // PROCESS_MESSAGE_H
