@@ -67,8 +67,9 @@ jobs:
         shell: pwsh
         run: |
           cmake --install build --prefix dist/Avionix
-          # Qt6PrintSupport is linked but has no imports (QCustomPlot exports PDF via QPdfWriter),
-          # so windeployqt rightly skips it.
+          # Qt6PrintSupport is not checked: nothing calls QCustomPlot::savePdf (its only QPrinter use),
+          # so the release link drops the import and windeployqt skips the DLL. Calling it later
+          # brings the import back and windeployqt deploys it automatically.
           foreach ($f in 'Avionix.exe', 'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll', 'Qt6SerialPort.dll',
                          'platforms/qwindows.dll', 'imageformats/qjpeg.dll') {
             if (-not (Test-Path "dist/Avionix/$f")) { throw "missing $f in deployed tree" }
