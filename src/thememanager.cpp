@@ -1,5 +1,8 @@
 #include "thememanager.h"
 
+#include <QStyle>
+#include <QWidget>
+
 #include <QApplication>
 #include <QDir>
 #include <QFile>
@@ -170,8 +173,16 @@ bool ThemeManager::apply(QApplication &app, const QString &name)
         m_haveInitialPalette = true;
     }
     m_app = &app;
-    app.setStyleSheet(styleSheet(name));
+    // Palette first so the stylesheet resolves against the new colors, then re-polish every live
+    // widget: widgets already polished under the previous stylesheet keep stale colors otherwise.
     app.setPalette(palette(name, m_initialPalette));
+    app.setStyleSheet(styleSheet(name));
+    const QWidgetList widgets = QApplication::allWidgets();
+    for (QWidget *w : widgets) {
+        w->style()->unpolish(w);
+        w->style()->polish(w);
+        w->update();
+    }
     const bool changed = name != m_current;
     m_current = name;
     if (changed)

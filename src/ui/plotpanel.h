@@ -30,8 +30,12 @@ private slots:
     void onLegendDoubleClick(QCPLegend *legend, QCPAbstractLegendItem *item, QMouseEvent *event);
     void onContextMenuRequested(const QPoint &pos);
 
+protected:
+    void changeEvent(QEvent *event) override;
+
 private:
     void setupPlot();
+    void applyPalette();
 
     QCustomPlot *m_plot;
     QVector<Telemetry::Sensor> m_sensors;

@@ -88,13 +88,27 @@ MainWindow::MainWindow(AppSettings *settings, ThemeManager *themes, QWidget *par
     connect(ui->actionSettings, &QAction::triggered, this, &MainWindow::showSettings);
     connect(ui->actionQuit, &QAction::triggered, this, &QWidget::close);
     connect(ui->actionToggleTheme, &QAction::triggered, this, [this] {
-        if (m_themes->toggle())
-            m_settings->setTheme(m_themes->currentTheme());
+        if (m_themes->toggle()) {
+            m_savedTheme = m_themes->currentTheme();
+            m_settings->setTheme(m_savedTheme);
+        }
     });
     connect(ui->actionPublish, &QAction::toggled, this, &MainWindow::setPublisherEnabled);
     ui->menuView->addAction(ui->sessionDock->toggleViewAction());
+    // Window-wide tab navigation; plain Left/Right (below) is consumed by focused tables/buttons.
+    QAction *nextTab = ui->menuView->addAction(tr("Next Panel"));
+    nextTab->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_PageDown), QKeySequence(Qt::CTRL | Qt::Key_Tab)});
+    connect(nextTab, &QAction::triggered, this, [this] {
+        ui->widget->setCurrentTab((ui->widget->getCurrentTab() + 1) % kTabCount);
+    });
+    QAction *prevTab = ui->menuView->addAction(tr("Previous Panel"));
+    prevTab->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_PageUp), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Backtab)});
+    connect(prevTab, &QAction::triggered, this, [this] {
+        ui->widget->setCurrentTab((ui->widget->getCurrentTab() + kTabCount - 1) % kTabCount);
+    });
     buildThemeMenu();
 
+    m_savedTheme = m_settings->theme();
     connect(m_settings, &AppSettings::changed, this, &MainWindow::onSettingsChanged);
     connect(m_logger, &SessionLogger::errorOccurred, this, &MainWindow::onSourceError);
     connect(m_publisher, &TelemetryPublisher::errorOccurred, this, &MainWindow::onSourceError);
@@ -258,8 +272,10 @@ void MainWindow::setTheme(const QString &name)
 {
     if (name == m_themes->currentTheme())
         return;
-    if (m_themes->apply(*qApp, name))
+    if (m_themes->apply(*qApp, name)) {
+        m_savedTheme = name;
         m_settings->setTheme(name);
+    }
 }
 
 void MainWindow::setPublisherEnabled(bool enabled)
@@ -279,9 +295,14 @@ void MainWindow::setPublisherEnabled(bool enabled)
 
 void MainWindow::onSettingsChanged()
 {
+    // Only react to an actual change of the saved theme, so unrelated setting writes don't
+    // undo a theme chosen for this run only (e.g. --theme).
     const QString theme = m_settings->theme();
-    if (m_themes->hasTheme(theme) && theme != m_themes->currentTheme())
-        m_themes->apply(*qApp, theme);
+    if (theme != m_savedTheme) {
+        m_savedTheme = theme;
+        if (m_themes->hasTheme(theme) && theme != m_themes->currentTheme())
+            m_themes->apply(*qApp, theme);
+    }
     for (QAction *a : m_themeGroup->actions())
         a->setChecked(a->data().toString() == m_themes->currentTheme());
 

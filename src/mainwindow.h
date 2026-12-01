@@ -86,6 +86,7 @@ private:
     QTimer *m_sessionRefresh;
     QSystemTrayIcon *m_trayIcon = nullptr;
     bool m_promptSaveOnStop = true;
+    QString m_savedTheme;
 };
 
 #endif // MAINWINDOW_H

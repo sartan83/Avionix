@@ -133,7 +133,7 @@ void FlatTabWidget::paintEvent(QPaintEvent *event)
 
 void FlatTabWidget::changeEvent(QEvent *event)
 {
-    if(event->type() == QEvent::PaletteChange)
+    if(event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange)
         redrawTabBar();
     QWidget::changeEvent(event);
 }
@@ -141,7 +141,7 @@ void FlatTabWidget::changeEvent(QEvent *event)
 void FlatTabWidget::showEvent(QShowEvent *event)
 {
     repaintDivider();
-    setPalette(palette());
+    redrawTabBar();
     QWidget::showEvent(event);
 }
 

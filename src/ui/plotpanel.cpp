@@ -1,5 +1,6 @@
 #include "plotpanel.h"
 
+#include <QEvent>
 #include <QMenu>
 #include <QVBoxLayout>
 
@@ -62,7 +63,6 @@ void PlotPanel::setupPlot()
                             QCP::iSelectLegend | QCP::iSelectPlottables);
     m_plot->setContextMenuPolicy(Qt::CustomContextMenu);
     m_plot->legend->setVisible(true);
-    m_plot->legend->setBrush(QColor(255, 255, 255, 150));
     m_plot->legend->setSelectableParts(QCPLegend::spItems);
     m_plot->yAxis->setRange(0, 1000);
     m_plot->xAxis->setLabel(tr("time"));
@@ -71,26 +71,55 @@ void PlotPanel::setupPlot()
     m_plot->yAxis->grid()->setLayer(QStringLiteral("belowmain"));
 
     for (QCPAxis *axis : {m_plot->xAxis, m_plot->yAxis}) {
-        axis->setLabelColor(Qt::white);
-        axis->setBasePen(QPen(Qt::white, 1));
-        axis->setTickPen(QPen(Qt::white, 1));
-        axis->setSubTickPen(QPen(Qt::white, 1));
-        axis->setTickLabelColor(Qt::white);
-        axis->grid()->setPen(QPen(QColor(140, 140, 140), 1, Qt::DotLine));
-        axis->grid()->setSubGridPen(QPen(QColor(80, 80, 80), 1, Qt::DotLine));
         axis->grid()->setSubGridVisible(true);
         axis->grid()->setZeroLinePen(Qt::NoPen);
         axis->setUpperEnding(QCPLineEnding::esSpikeArrow);
     }
+    applyPalette();
+}
+
+// Plot colors follow the application palette so the plot matches the active theme.
+void PlotPanel::applyPalette()
+{
+    const QPalette pal = palette();
+    const QColor fg = pal.color(QPalette::WindowText);
+    const QColor bg = pal.color(QPalette::Base);
+    const bool dark = bg.lightness() < 128;
+    const QColor grid = dark ? bg.lighter(260) : bg.darker(140);
+    const QColor subGrid = dark ? bg.lighter(170) : bg.darker(115);
+
+    for (QCPAxis *axis : {m_plot->xAxis, m_plot->yAxis}) {
+        axis->setLabelColor(fg);
+        axis->setBasePen(QPen(fg, 1));
+        axis->setTickPen(QPen(fg, 1));
+        axis->setSubTickPen(QPen(fg, 1));
+        axis->setTickLabelColor(fg);
+        axis->grid()->setPen(QPen(grid, 1, Qt::DotLine));
+        axis->grid()->setSubGridPen(QPen(subGrid, 1, Qt::DotLine));
+    }
 
     QLinearGradient plotGradient(0, 0, 0, 350);
-    plotGradient.setColorAt(0, QColor(80, 80, 80));
-    plotGradient.setColorAt(1, QColor(50, 50, 50));
+    plotGradient.setColorAt(0, dark ? bg.lighter(150) : bg);
+    plotGradient.setColorAt(1, bg);
     m_plot->setBackground(plotGradient);
     QLinearGradient axisRectGradient(0, 0, 0, 350);
-    axisRectGradient.setColorAt(0, QColor(80, 80, 80));
-    axisRectGradient.setColorAt(1, QColor(30, 30, 30));
+    axisRectGradient.setColorAt(0, dark ? bg.lighter(150) : bg);
+    axisRectGradient.setColorAt(1, dark ? bg.darker(120) : bg.darker(105));
     m_plot->axisRect()->setBackground(axisRectGradient);
+
+    QColor legendBg = pal.color(QPalette::Window);
+    legendBg.setAlpha(200);
+    m_plot->legend->setBrush(legendBg);
+    m_plot->legend->setTextColor(fg);
+    m_plot->legend->setBorderPen(QPen(fg));
+    m_plot->replot();
+}
+
+void PlotPanel::changeEvent(QEvent *event)
+{
+    if (event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange)
+        applyPalette();
+    QWidget::changeEvent(event);
 }
 
 int PlotPanel::graphCount() const

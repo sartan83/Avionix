@@ -45,4 +45,6 @@ void SensorErrorTable::setSnapshot(const Telemetry::TelemetrySnapshot &snapshot)
         ui->sensorErrorTable->item(row, kValueColumn)->setData(Qt::EditRole, snapshot.error(info.sensor));
         ui->sensorOtherTable->item(row, kValueColumn)->setData(Qt::EditRole, snapshot.value(info.sensor));
     }
+    // The status icon is painted from the value column, so its own cells must be repainted too.
+    ui->sensorErrorTable->viewport()->update();
 }
