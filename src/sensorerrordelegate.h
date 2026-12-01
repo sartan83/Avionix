@@ -1,3 +1,6 @@
+#ifndef SENSORERRORDELEGATE_H
+#define SENSORERRORDELEGATE_H
+
 #include <QStyledItemDelegate>
 #include <QPainter>
 #include <QStyleOptionViewItem>
@@ -18,3 +21,5 @@ private:
     QIcon iconSafe;
     QIcon iconDanger;
 };
+
+#endif // SENSORERRORDELEGATE_H

@@ -1,8 +1,6 @@
 #include "process_message.h"
 
 #include <QDebug>
-#include <windows.h>
-#include <unistd.h>
 #include <QThread>
 
 Process_message::Process_message()

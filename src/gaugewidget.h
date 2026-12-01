@@ -3,6 +3,7 @@
 
 #include <QWidget>
 #include <QPainter>
+#include <QPainterPath>
 #include <QObject>
 #include <QRectF>
 #include <QtMath>

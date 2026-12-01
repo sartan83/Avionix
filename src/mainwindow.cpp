@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include <QDebug>
+#include <QElapsedTimer>
 
 
 MainWindow::MainWindow(QWidget *parent)
@@ -272,7 +273,9 @@ void MainWindow::updateGaugePanel()
 void MainWindow::updatePlotPanel()
 {
     QMap<char,float> map = messageHandler->getFlags();
-    static QTime time = QTime::currentTime();
+    static QElapsedTimer time;
+    if (!time.isValid())
+        time.start();
     double key = time.elapsed()/1000.0;
     plot.graph(0)->addData(key, double(map[char(OIL_PRESSURE)]));
     plot.graph(1)->addData(key, double(map[char(OIL_TEMPERATURE)]));

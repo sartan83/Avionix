@@ -71,3 +71,7 @@ Thumbs.db
 *.dll
 *.exe
 
+
+# CMake build trees
+/build*/
+CMakeLists.txt.user*

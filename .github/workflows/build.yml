@@ -1,0 +1,63 @@
+name: build
+
+on:
+  push:
+    branches: [main, qt6-migration]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ${{ matrix.os }} / Qt ${{ matrix.qt }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-2022]
+        qt: ['5', '6']
+        include:
+          - qt: '5'
+            qt_version: '5.15.2'
+            qt_modules: ''
+            experimental: false
+          - qt: '6'
+            qt_version: '6.5.3'
+            qt_modules: 'qtserialport qtwebsockets'
+            experimental: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          if [ "${{ matrix.qt }}" = "5" ]; then
+            sudo apt-get install -y ninja-build qtbase5-dev libqt5serialport5-dev libqt5websockets5-dev libgl1-mesa-dev
+          else
+            sudo apt-get install -y ninja-build qt6-base-dev qt6-base-dev-tools libqt6serialport6-dev libqt6websockets6-dev libgl1-mesa-dev libglx-dev
+          fi
+
+      - name: Install Qt (Windows)
+        if: runner.os == 'Windows'
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ matrix.qt_version }}
+          arch: win64_msvc2019_64
+          modules: ${{ matrix.qt_modules }}
+          cache: true
+
+      - name: MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DAVIONIX_QT_MAJOR=${{ matrix.qt }}
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure
